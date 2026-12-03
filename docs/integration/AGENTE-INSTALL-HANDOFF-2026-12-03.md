@@ -20,3 +20,19 @@ Por cada SOP/capacidad: Composio si ofrece integración adecuada; MCP si aporta 
 
 ## Prompt Codex
 Trabaja solo en agntia-redes. Audita código actual y ramas antes de crear archivos, evitando duplicados. Diseña hunks/patchsets P0-P5 y ejecuta cambios seguros en este repo; usa agente solo como referencia de lectura, nunca lo edites. Documenta paquete o servicio consumible, contrato de instalación idempotente, manifiesto de capacidades y pruebas. No habilites acciones externas ni declares GO sin evidencia. Si hay incompatibilidad con el host, registra bloqueo y contrato solicitado.
+
+## Macroturno de código · 2026-12-03
+
+- Base inspeccionada: `f6832d377a6cc84fadb33e157ae3f6ae417c2bd3`.
+- Paquete declarativo: `@agntia-install/agntia-redes`, en `integration/agente-module`. Expone el manifiesto y calcula huellas de artefactos previamente construidos. El host conserva registro, identidad, permisos, auditoría y ejecución.
+- Fuentes reutilizadas: `src/bridge/host.ts`, `install/parent/redes-host.ts`.
+- Estado: DECLARED. Pendientes las pruebas en consumidor aislado, la certificación y la decisión GO/NO_GO.
+- Pendiente de integración: Verificar el adaptador de Hono y la allowlist con el contexto autenticado del padre. Revisar los cambios del instalador histórico sobre un consumidor desechable.
+
+### Conectores y acciones manuales
+
+- **Redes sociales publicitarias y orgánicas**. Proveedor, cuenta, scopes, permisos, secretos y prueba controlada se deben fijar con el operador tras elegir el adaptador. Estado DECLARED. Sin credenciales configuradas.
+
+### Empaquetado y rollback
+
+Construir el paquete declarativo con `npm pack ./integration/agente-module --ignore-scripts`. En el macroturno de verificación, instalar el tarball en un consumidor temporal e importar `@agntia-install/agntia-redes`. Para revertir el ensayo, quitar la dependencia y restaurar el lockfile desde el punto de partida del consumidor. Los artefactos de servicio usan sus mecanismos nativos. La huella SHA-256 identifica bytes y requiere cotejo con procedencia fiable antes de instalar.

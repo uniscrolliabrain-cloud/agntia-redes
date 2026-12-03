@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "agntia-redes",
+  "domain": "redes",
+  "version": "0.1.0",
+  "kind": "service",
+  "state": "DECLARED",
+  "enabled": false,
+  "artifacts": [
+    {
+      "ecosystem": "npm",
+      "package": "agntia-redes",
+      "sourceDirectory": "."
+    }
+  ],
+  "sopReferences": [
+    "docs/README.md",
+    "docs/campaigns/34-sdk-servidor-mcp-y-api-hono-de-negocio.md",
+    "docs/campaigns/36-integracion-preferente-con-agente-y-cooperacion-entre-servicios.md",
+    "docs/campaigns/40-e2e-cliente-integrado-y-cliente-externo-con-especialista-en-visio.md"
+  ],
+  "capabilitySources": [
+    "src/bridge/host.ts",
+    "install/parent/redes-host.ts"
+  ],
+  "capabilities": [],
+  "connectors": [
+    {
+      "category": "Redes sociales publicitarias y orgánicas",
+      "state": "DECLARED",
+      "enabled": false
+    }
+  ]
+}
