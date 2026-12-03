@@ -36,3 +36,11 @@ Trabaja solo en agntia-redes. Audita código actual y ramas antes de crear archi
 ### Empaquetado y rollback
 
 Construir el paquete declarativo con `npm pack ./integration/agente-module --ignore-scripts`. En el macroturno de verificación, instalar el tarball en un consumidor temporal e importar `@agntia-install/agntia-redes`. Para revertir el ensayo, quitar la dependencia y restaurar el lockfile desde el punto de partida del consumidor. Los artefactos de servicio usan sus mecanismos nativos. La huella SHA-256 identifica bytes y requiere cotejo con procedencia fiable antes de instalar.
+
+## Macroturno de verificación · 2026-12-03
+
+- **GO condicionado.** Typecheck, 103 tests y verify:install pasaron. Consumidor limpio con arranque e importación local.
+- Base de campaña en GitHub: `d980b02b9cf92538adfb3b6aa1acb26a5ff4a431`.
+- Evidencia común: Empaquetado npm del módulo declarativo, instalación offline en un consumidor temporal, importación ESM, estados deshabilitados, huellas reproducibles con ficheros sintéticos, rechazo de entradas inválidas y retirada del paquete comprobados.
+- Pendiente: Validar principal y allowlist de Hono con el runtime padre. Publicación externa deshabilitada.
+- La calificación corresponde al alcance indicado. La integración con el registro y las autorizaciones de agente queda pendiente. Sin cambios de estado en el host, conectores reales ni despliegue.
