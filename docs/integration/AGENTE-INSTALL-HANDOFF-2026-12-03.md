@@ -1,22 +1,22 @@
-# Preparación de instalación en agente — agntia-redes
+# Mini auditoría y campaña de instalación — agntia-redes
+Fecha: 2026-12-03. Auditoría estática, sin tests ejecutados. No modifica agente.
 
-Fecha: 2026-12-03. Documento de handoff; no certifica instalación ni modifica el repositorio padre.
+## Evidencia de código
+exports dist/index.js y dist/index.d.ts, scripts verify:install e install:parent; private:true impide publicación npm. Fuente: README y package.json de main (si existe). No se ha certificado ejecución.
 
-## Evidencia inicial
-Librería e instalador declarados; verificar preflight y compatibilidad actual. Fuente inicial: README.md de main. Verificar código, ramas y pruebas antes de afirmar compatibilidad.
+## Diagnóstico
+El objetivo inmediato es que el módulo sea instalable/registrable, no completar toda la vertical. Mantener capacidades no verificadas deshabilitadas. Revisar SHAs y contratos del host antes de modificar archivos.
 
-## Brecha principal
-Certificar bridge y conectores sociales.
+## Campaña propia por oleadas y patchsets
+- P0 AUDIT: inventariar main, ramas exclusivas, manifests, exports, dependencias, scripts, endpoints, CI y compatibilidad del padre solo lectura. Entregar matriz con archivos y hunks concretos.
+- PS1 ejecutar verify:install y revisar efectos de install:parent SIN ejecutarlo sobre padre
+- PS2 empaquetar artefacto
+- PS3 validar peer Hono/Zod
+- PS4 contrato publicación dry-run.
+- P5 CERT: typecheck, build, tests, instalación en proyecto consumidor temporal, healthcheck, aislamiento de tenant, rollback y GO/NO_GO. No usar tokens reales ni publicar/desplegar.
 
-## Contrato objetivo sin tocar agente
-Preparar en ESTE repositorio: (1) manifest versionado de dominio/capacidades/SOPs con estados DECLARED, INSTALLED, CONNECTED, VERIFIED, ENABLED; (2) SDK o adaptador HTTP/Hono instalable y exportaciones tipadas; (3) adaptador host que use las interfaces existentes del padre, sin duplicar kernel, identidad, aprobaciones ni runtime; (4) healthcheck, dry-run, tests de contrato, instalación limpia y desinstalación; (5) mapa de proveedores Composio/MCP/APIs directas, scopes, cuentas y secretos, sin guardar credenciales; (6) guía reproducible de consumo desde agente y compatibilidad de versiones.
+## Matriz de conectores a completar
+Por cada SOP/capacidad: Composio si ofrece integración adecuada; MCP si aporta contrato estable; API directa cuando sea necesaria. Registrar proveedor, herramienta, OAuth scopes, cuenta manual, secretos, prueba dry-run y habilitación. No asumir disponibilidad.
 
-## Encargo a Codex (solo este repositorio)
-1. Inspecciona main y ramas con código exclusivo, package manifests, SDK, API, CI y documentación; identifica commit SHA.
-2. Consulta el contrato público del padre agente en modo SOLO LECTURA. No escribas ni crees PRs en agente.
-3. Produce matriz de capacidades: implementada, probada, conectada, bloqueada; separa simulaciones de efectos reales.
-4. Diseña oleadas y patchsets: P0 inventario y compatibilidad; P1 manifiesto y exports; P2 adaptador/instalador idempotente; P3 conectores por proveedor; P4 pruebas y evidencia. Enumera archivos y hunks antes de modificar código.
-5. Implementa únicamente lo seguro en este repo, con pruebas, sin credenciales, sin despliegue y sin activar efectos reales. Si el padre requiere cambios, documenta un requisito de interfaz; NO lo modifiques.
-6. Entrega comandos exactos de instalación, prueba y rollback, más GO/NO_GO con bloqueos reales.
-
-**Regla:** instalar un módulo no habilita automáticamente sus capacidades. Fail-closed, tenant isolation, permisos y auditoría pertenecen al host.
+## Prompt Codex
+Trabaja solo en agntia-redes. Audita código actual y ramas antes de crear archivos, evitando duplicados. Diseña hunks/patchsets P0-P5 y ejecuta cambios seguros en este repo; usa agente solo como referencia de lectura, nunca lo edites. Documenta paquete o servicio consumible, contrato de instalación idempotente, manifiesto de capacidades y pruebas. No habilites acciones externas ni declares GO sin evidencia. Si hay incompatibilidad con el host, registra bloqueo y contrato solicitado.
