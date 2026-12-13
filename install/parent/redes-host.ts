@@ -16,6 +16,7 @@ export interface HostActor {
   readonly kind: "human" | "agent";
   readonly id: string;
   readonly tenantId: string;
+  readonly active: boolean;
   readonly userId?: string;
   readonly roles?: readonly string[];
 }
@@ -54,15 +55,12 @@ export function createRedesApp(options: RedesMountOptions) {
     authenticate: async ({ host }) => {
       const c = host as Context<{ Variables: HostVariables }>;
       const verified = c.get("ctx");
-      if (verified === undefined || verified.actor === undefined) {
+      if (verified === undefined || verified.actor === undefined || verified.actor.active !== true || verified.actor.tenantId !== verified.tenantId || !verified.requestId?.trim()) {
         throw new Error("REDES_SIN_CTX_VERIFICADO: /api/redes debe montarse detrás del middleware de app.ts");
       }
       const ceiling = options.membershipCapabilitiesFor(verified.actor);
       const granted = options.capabilitiesFor?.(verified.actor, ceiling) ?? ceiling;
-      const requestId =
-        verified.requestId !== undefined && verified.requestId.length > 0
-          ? verified.requestId
-          : `req-redes-${Date.now()}`;
+      const requestId = verified.requestId;
       return deriveHostPrincipal(
         {
           tenantId: verified.tenantId,
@@ -116,11 +114,13 @@ export function mountRedesFromEnv<E extends Env, S extends Schema, P extends str
 
   const capabilities = parseRedesCapabilities(process.env.REDES_CAPABILITIES);
   mountRedes(app, {
-    membershipCapabilitiesFor: () => capabilities,
-    capabilitiesFor: () => capabilities,
+    // Environment is an installation ceiling, never a tenant grant.
+    // Runtime composition must inject a verified membership resolver explicitly.
+    membershipCapabilitiesFor: () => [],
+    capabilitiesFor: () => [],
     ...(process.env.REDES_AUDIENCE ? { audience: process.env.REDES_AUDIENCE } : {}),
   });
-  console.log(`[redes] montado en ${REDES_MOUNT_PATH} · ${capabilities.length} capacidad(es) · proveedor fake`);
+  console.log(`[redes] montado en ${REDES_MOUNT_PATH} · ${capabilities.length} capacidad(es) configuradas, 0 concedidas · proveedor fake`);
   if (capabilities.length === 0) {
     console.warn("[redes] REDES_ENABLED=1 sin REDES_CAPABILITIES: las rutas /v1 responderán 403 (deny-by-default)");
   }
