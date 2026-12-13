@@ -36,15 +36,15 @@ const PACKAGE_NAME = "agntia-redes";
 const PACKAGE_VERSION = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version;
 const TARBALL_NAME = `${PACKAGE_NAME}-${PACKAGE_VERSION}.tgz`;
 
-/** HEAD del padre contra el que se cotejaron los 24 archivos (2026-11-23). */
-const VERIFIED_REF = "9c4c309c9c05d26527563dd7ef094eebb7fbe276";
+/** HEAD del padre contra el que se cotejaron los 24 archivos (2026-12-13; source review only, runtime verification pending). */
+const VERIFIED_REF = "9043ebf878687fda575d88f1c29f8d90f41c8124";
 
 /** Blobs que sostienen el adaptador; si cambian, el cotejo deja de valer. */
 const VERIFIED_BLOBS = {
-  "apps/server/src/tenant-principal.ts": "0c86ba327277d55b322fe384605af3ef42d6a3fa",
-  "apps/server/src/engine/authz/pdp.ts": "44e84885f5a12c5245bd526abe1a71ed5b6a20e8",
-  "apps/server/src/tenant-scope.ts": "0879be0aa7f178a027e5684f4aedf2226bde4e9d",
-  "packages/domain/src/actor.ts": "f19cb21989b1560c8c1a6137576d0459d9e91d05",
+  "apps/server/src/tenant-principal.ts": "1f17433d3c47ca978f499512d1b73518a80c192c",
+  "apps/server/src/engine/authz/pdp.ts": "0e68228bb730039662ae6beaf9baaa7ebf416b29",
+  "apps/server/src/tenant-scope.ts": "b95c533cc197badccd189e8463538912f1bc1417",
+  "packages/domain/src/actor.ts": "111a20f1cf1cc8dce0ecc327a1ab4f9cb1de82e7",
 };
 
 const MOUNT_START = "// REDES_MOUNT_V1";
@@ -152,6 +152,8 @@ function preflight(parent, options) {
 
   for (const [path, expected] of Object.entries(VERIFIED_BLOBS)) {
     const actual = gitSha(parent, path);
+    const working = run("git", ["-C", parent, "hash-object", "--", path], parent).trim();
+    if (working !== actual) problems.push(`working tree distinto del HEAD en ${path}`);
     if (actual !== expected) {
       problems.push(`blob distinto en ${path}: esperado ${expected}, encontrado ${actual ?? "nada"}`);
     }
@@ -376,7 +378,8 @@ if (options.verify && !options.dryRun) {
   report.steps.push({ step: "install", result: "FAIL", detail });
 }
 
-report.result = report.steps.some((step) => step.result === "FAIL") ? "FAIL" : "PASS";
+report.result = report.steps.some((step) => step.result === "FAIL") ? "FAIL" :
+  options.dryRun || !options.verify || !options.mount || head !== VERIFIED_REF || report.verification?.result !== "PASS" ? "NOT_VERIFIED" : "PASS";
 if (options.report !== null) writeFileSync(options.report, `${JSON.stringify(report, null, 2)}\n`);
 console.log(JSON.stringify(report, null, 2));
-process.exit(report.result === "PASS" ? 0 : 1);
+process.exit(report.result === "FAIL" ? 1 : 0);
