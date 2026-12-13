@@ -23,3 +23,4 @@ export * from "./api/app.js";
 export * from "./verticals/publication.js";
 export * from "./verticals/reconciliation.js";
 export * from "./connections/health.js";
+export * from "./publication/prepare.js";
