@@ -12,3 +12,7 @@ Baseline parent `9043ebf878687fda575d88f1c29f8d90f41c8124` (biopsia-33-convergen
 Parent `stageCapabilityPackages` requires static trusted pins and matching manifest digest; registration is not permission. Compose with governed runner and tenant-scoped published bundle; do not inject a global grant or bypass PDP. Use existing runtime receipt and idempotency contracts. Existing fake publication/reconciliation verticals remain isolated.
 
 Evidence: child commits 69aede36bf00c56a3bec09f1dcdb57b03be63119 and 1a13e41fd698b48d54b9bddd57f4cc971bd489c5. Source review only: no fresh build, typecheck, preflight or runtime test executed. BIO-22 document not located; convergence README guessed path returned 404. Parent compare and critical source files reviewed, not exhaustive history. Next: locate BIO-22, finish static composition/registration, verify on clean checkout with --allow-other-ref only after reviewing any new parent commit, then MT02.
+
+## Second pass
+
+Child exports `readAccountHealth` (local projection only). Parent `redes-package.ts` provides C8 factory for `social.account.health` with trusted authorization port, strict empty inputs, strict public output, revalidation and cancellation. The pinned loader is exercised by authored tests; bootstrap wiring to the real tenant authority and child SDK remains pending. No new test execution evidence yet. Do not equate an exported factory with an installed runtime.
