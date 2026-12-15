@@ -43,19 +43,25 @@ export interface PublicAccountBinding {
 export class AccountRegistry {
   private readonly bindings = new Map<string, AccountBinding>();
 
+  // A pair of opaque identifiers must never alias another tenant/account pair.
+  private key(tenantId: string, accountBindingId: string): string {
+    return JSON.stringify([tenantId, accountBindingId]);
+  }
+
   register(binding: AccountBinding): AccountBinding {
-    this.bindings.set(`${binding.tenantId}/${binding.accountBindingId}`, binding);
-    return binding;
+    const snapshot = Object.freeze({ ...binding });
+    this.bindings.set(this.key(binding.tenantId, binding.accountBindingId), snapshot);
+    return snapshot;
   }
 
   markDegraded(tenantId: string, accountBindingId: string): void {
     const binding = this.get(tenantId, accountBindingId);
-    this.bindings.set(`${tenantId}/${accountBindingId}`, { ...binding, state: "degraded" });
+    this.bindings.set(this.key(tenantId, accountBindingId), Object.freeze({ ...binding, state: "degraded" }));
   }
 
   revoke(tenantId: string, accountBindingId: string): void {
     const binding = this.get(tenantId, accountBindingId);
-    this.bindings.set(`${tenantId}/${accountBindingId}`, { ...binding, state: "revoked" });
+    this.bindings.set(this.key(tenantId, accountBindingId), Object.freeze({ ...binding, state: "revoked" }));
   }
 
   /** Un intento sobre una cuenta revogada falla cerrado, no cae a otra cuenta. */
@@ -75,7 +81,7 @@ export class AccountRegistry {
   }
 
   private get(tenantId: string, accountBindingId: string): AccountBinding {
-    const binding = this.bindings.get(`${tenantId}/${accountBindingId}`);
+    const binding = this.bindings.get(this.key(tenantId, accountBindingId));
     if (binding === undefined) {
       // No se distingue "ajeno" de "inexistente".
       throw new AccountRegistryError("ACCOUNT_NOT_FOUND", "cuenta no encontrada");
