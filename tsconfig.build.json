@@ -10,6 +10,14 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext"
   },
-  "include": ["src/**/*.ts"],
-  "exclude": ["tests", "apps", "dist", "node_modules"]
+  "include": [
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "tests",
+    "apps",
+    "dist",
+    "node_modules",
+    "src/**/*.test.ts"
+  ]
 }
