@@ -36,6 +36,7 @@ export const CAPABILITIES = [
   "social.account.health",
   "social.calendar.read",
   "social.publication.status",
+  "social.publication.prepare",
   "social.report.read",
   "social.draft.propose",
   "social.reply.propose",
