@@ -25,3 +25,5 @@ export * from "./verticals/reconciliation.js";
 export * from "./connections/health.js";
 export * from "./publication/prepare.js";
 export * from "./verticals/preparation-fixture.js";
+
+export * from "./c8/package.js";
