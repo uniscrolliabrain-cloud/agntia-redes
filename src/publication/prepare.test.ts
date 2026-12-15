@@ -13,6 +13,11 @@ function fixture(){
  return {registry,s};
 }
 describe("publication preparation",()=>{
+ it("rejects duplicated and future approval signatures",()=>{
+  const {registry,s}=fixture();const signer=s.approval.signerRefs[0]!;
+  expect(()=>preparePublication(registry,"t1",{...s,approval:{...s.approval,signerRefs:[signer,signer]}})).toThrow("PREPARE_SIGNER_INVALID");
+  expect(()=>preparePublication(registry,"t1",{...s,approval:{...s.approval,signerRefs:[{...signer,signedAt:"2026-12-13T00:01:00Z"}]}})).toThrow("PREPARE_SIGNER_INVALID");
+ });
  it("returns reproducible manifest without credentials or publication",()=>{
   const {registry,s}=fixture();const a=preparePublication(registry,"t1",s);
   expect(a).toEqual(preparePublication(registry,"t1",structuredClone(s)));
