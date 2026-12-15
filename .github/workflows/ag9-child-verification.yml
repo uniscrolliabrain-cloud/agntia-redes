@@ -1,0 +1,29 @@
+name: AG9 child verification
+on:
+  push:
+    branches: [campaign/install-ag9-redes, campaign/dogfooding-01/ag09]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run check
+      - run: npm run verify:install
+        env:
+          REDES_EVIDENCE_DIR: ${{ runner.temp }}/redes-evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: redes-c8-${{ github.sha }}
+          path: ${{ runner.temp }}/redes-evidence
+          if-no-files-found: error
+          retention-days: 14
+      - run: npm run slice:publish
+      - run: npm run slice:reconcile
