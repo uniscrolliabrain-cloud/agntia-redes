@@ -8,9 +8,10 @@
  * dos verticales se ejecutan con el artefacto instalado.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, rm, writeFile, readFile, mkdir, copyFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -40,6 +41,7 @@ try {
   const entry = packed[0];
   if (entry === undefined) throw new Error("npm pack no devolvió artefacto");
   const tarball = join(packDir, entry.filename);
+  const artifactDigest = createHash("sha256").update(await readFile(tarball)).digest("hex");
 
   console.log("3/5 consumidor aislado");
   await writeFile(
@@ -59,6 +61,9 @@ try {
   deriveHostPrincipal,
   runPublicationVertical,
   runReconciliationVertical,
+  createRedesC8Package,
+  createPreparationFixture,
+  canonicalPayloadHash,
 } from "agntia-redes";
 
 const principal = deriveHostPrincipal(
@@ -75,7 +80,21 @@ const principal = deriveHostPrincipal(
 const publication = await runPublicationVertical();
 const reconciliation = await runReconciliationVertical();
 
+const {registry,s}=createPreparationFixture("tenant-install");
+const ctx={tenantId:"tenant-install",actorId:"proposer",idempotencyKey:"install-smoke",signal:new AbortController().signal};
+const scope={tenantId:ctx.tenantId,actorId:ctx.actorId,revision:"fixture-r1"};
+const pkg=createRedesC8Package({
+ resolveHealth:async()=>({...scope,accounts:registry.listForTenant(ctx.tenantId)}),
+ currentHealth:async()=>true,
+ resolvePreparation:async()=>({...scope,account:registry.assertActive(ctx.tenantId,"a1"),snapshot:s}),
+ currentPreparation:async()=>true,
+});
+const ids=pkg.manifest.capabilities.map(c=>c.id).sort();
+const health=await pkg.executors["social.account.health"]({},ctx);
+const prepared=await pkg.executors["social.publication.prepare"]({contentRef:s.contentRef,companyRevision:s.companyRevision,accountBindingId:s.accountBindingId},ctx);
+const c8Ok=JSON.stringify(ids)===JSON.stringify(Object.keys(pkg.executors).sort())&&ids.length===2&&health.output.length===1&&health.outcome==="confirmed"&&prepared.outcome==="confirmed"&&prepared.output.status==="PREPARED"&&prepared.output.published===false&&!JSON.stringify(health).includes("credentialRef");
 const ok =
+  c8Ok &&
   typeof createApp === "function" &&
   principal.tenantId === "tenant-install" &&
   publication.outcome === "ACCEPTED" &&
@@ -88,6 +107,7 @@ console.log(
     publication: publication.outcome,
     reconciliation: reconciliation.finalState,
     tenant: principal.tenantId,
+    c8: {ids,manifestDigest:canonicalPayloadHash(pkg.manifest),contracts:pkg.manifest.capabilities.map(c=>({id:c.id,digest:canonicalPayloadHash(c)})),preparationManifestId:prepared.output.manifestId,published:prepared.output.published},
   }),
 );
 `,
@@ -106,22 +126,25 @@ console.log(
     }
   }
 
-  console.log(
-    JSON.stringify(
-      {
+  const evidence = {
         result: "PASS",
         covers: "RDS-C41-G01 (parcial): instalación limpia fuera del checkout",
         gate_status_unchanged: "NOT_EXECUTED",
         tarball: entry.filename,
         bytes: entry.size,
+        artifactDigest,
+        sourceSha: process.env.GITHUB_SHA ?? null,
         installed_outside_checkout: true,
         consumer: output,
-        verticals: ["publication", "reconciliation"],
-      },
-      null,
-      2,
-    ),
-  );
+        verticals: ["publication", "reconciliation", "c8-local"],
+  };
+  if(process.env.REDES_EVIDENCE_DIR){
+    const destination=resolve(process.env.REDES_EVIDENCE_DIR);
+    await mkdir(destination,{recursive:true});
+    await copyFile(tarball,join(destination,entry.filename));
+    await writeFile(join(destination,"evidence.json"),JSON.stringify(evidence,null,2)+"\n");
+  }
+  console.log(JSON.stringify(evidence,null,2));
 } finally {
   await rm(packDir, { recursive: true, force: true });
   await rm(consumerDir, { recursive: true, force: true });
