@@ -63,8 +63,8 @@ try {
   runReconciliationVertical,
   createRedesC8Package,
   createPreparationFixture,
-  canonicalPayloadHash,
 } from "agntia-redes";
+import {createHash} from "node:crypto";
 
 const principal = deriveHostPrincipal(
   {
@@ -89,6 +89,11 @@ const pkg=createRedesC8Package({
  resolvePreparation:async()=>({...scope,account:registry.assertActive(ctx.tenantId,"a1"),snapshot:s}),
  currentPreparation:async()=>true,
 });
+// Match the parent C8 schema defaults and canonical key ordering. Parent
+// loader must independently validate this candidate pin before installation.
+const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b)).map(([k,x])=>[k,canonical(x)])):v;
+const normalized={...pkg.manifest,capabilities:pkg.manifest.capabilities.map(c=>({preconditions:[],permissions:[],cost:{},compensatable:false,...c}))};
+const pinDigest=v=>createHash("sha256").update(JSON.stringify(canonical(v))).digest("hex");
 const ids=pkg.manifest.capabilities.map(c=>c.id).sort();
 const health=await pkg.executors["social.account.health"]({},ctx);
 const prepared=await pkg.executors["social.publication.prepare"]({contentRef:s.contentRef,companyRevision:s.companyRevision,accountBindingId:s.accountBindingId},ctx);
@@ -107,7 +112,7 @@ console.log(
     publication: publication.outcome,
     reconciliation: reconciliation.finalState,
     tenant: principal.tenantId,
-    c8: {ids,manifestDigest:canonicalPayloadHash(pkg.manifest),contracts:pkg.manifest.capabilities.map(c=>({id:c.id,digest:canonicalPayloadHash(c)})),preparationManifestId:prepared.output.manifestId,published:prepared.output.published},
+    c8: {ids,manifestDigestCandidate:pinDigest(normalized),contracts:normalized.capabilities.map(c=>({id:c.id,digest:pinDigest(c)})),preparationManifestId:prepared.output.manifestId,published:prepared.output.published},
   }),
 );
 `,
