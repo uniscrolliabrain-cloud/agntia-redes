@@ -51,7 +51,12 @@ export function preparePublication(registry:AccountRegistry, trustedTenantId:str
  if(new Set(s.assets.map(a=>a.assetRef)).size!==s.assets.length) throw Error("PREPARE_ASSETS");
  if(policy.requireAltText && p.assetRefs.length && !p.altText?.trim()) throw Error("PREPARE_ALT_TEXT");
  const now=new Date(s.evaluatedAt), scheduled=new Date(s.slot.at);
+ if(!Number.isFinite(now.getTime())||!Number.isFinite(scheduled.getTime())) throw Error("PREPARE_TIME_INVALID");
  if(scheduled.getTime()<now.getTime()) throw Error("PREPARE_SLOT_PAST");
+ // A human approval must represent an actual signing event, not a future
+ // signature or a repeated reference. The host still verifies provenance.
+ const signers=s.approval.signerRefs;
+ if(new Set(signers.map(x=>x.actorId)).size!==signers.length||signers.some(x=>!Number.isFinite(Date.parse(x.signedAt))||Date.parse(x.signedAt)>now.getTime()||Date.parse(x.signedAt)>Date.parse(s.approval.issuedAt))) throw Error("PREPARE_SIGNER_INVALID");
  const ordered=p.assetRefs.map(ref=>{
   const a=s.assets.find(x=>x.assetRef===ref);
   if(!a || a.tenantId!==trustedTenantId || a.rights.tenantId!==trustedTenantId || a.rights.assetRef!==ref) throw Error("PREPARE_ASSET_SCOPE");
