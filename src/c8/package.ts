@@ -56,6 +56,7 @@ export function createRedesC8Package(ports:RedesPackagePorts){
   if(!await ports.currentHealth(ctx,scope))throw Error("REDES_DENIED");check(ctx);
   const registry=new AccountRegistry();for(const a of accounts)registry.register(a);
   const output=readAccountHealth(registry,ctx.tenantId);
+  if(Buffer.byteLength(JSON.stringify(output),"utf8")>512*1024)throw Error("REDES_OUTPUT_BUDGET");
   if(!await ports.currentHealth(ctx,scope))throw Error("REDES_REVOKED");check(ctx);
   return {outcome:"confirmed" as const,output};
  },
@@ -64,6 +65,9 @@ export function createRedesC8Package(ports:RedesPackagePorts){
   const p=await ports.resolvePreparation(ctx,input);check(ctx);const scope=scopeOf(ctx,p);
   const account=accountSchema.parse(p.account),snapshot=PreparationSnapshotSchema.parse(p.snapshot);
   if(account.tenantId!==ctx.tenantId||account.accountBindingId!==input.accountBindingId||snapshot.tenantId!==ctx.tenantId||snapshot.accountBindingId!==input.accountBindingId||snapshot.contentRef!==input.contentRef||snapshot.companyRevision!==input.companyRevision)throw Error("REDES_PROJECTION_BINDING");
+  // The proposer is a trusted field of the approved projection, not necessarily
+  // the professional executing it. The host ACL must authorize both the exact
+  // projection and the requesting actor; never override the proposer from input.
   if(!await ports.currentPreparation(ctx,input,scope))throw Error("REDES_DENIED");check(ctx);
   const registry=new AccountRegistry();registry.register(account);
   const output=preparePublication(registry,ctx.tenantId,snapshot);
