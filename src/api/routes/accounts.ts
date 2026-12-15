@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import { authorize } from "../../auth/policy.js";
 import { apiError, type Principal } from "../../contracts/index.js";
-import { toPublicBinding, type AccountRegistry } from "../../connections/registry.js";
+import type { AccountRegistry } from "../../connections/registry.js";
+import { readAccountHealth } from "../../connections/health.js";
 
 export interface ApiEnv {
   Variables: {
@@ -21,6 +22,7 @@ export function accountsRoute(registry: AccountRegistry): Hono<ApiEnv> {
   const route = new Hono<ApiEnv>();
 
   route.get("/v1/social/accounts", (c) => {
+    c.header("Cache-Control", "no-store");
     const principal = c.get("principal");
     const decision = authorize({ principal, capability: "social.account.health" });
     if (!decision.allowed) {
@@ -30,7 +32,7 @@ export function accountsRoute(registry: AccountRegistry): Hono<ApiEnv> {
       );
     }
     // El tenant sale del principal verificado, nunca de query/body.
-    const accounts = registry.listForTenant(principal.tenantId).map(toPublicBinding);
+    const accounts = readAccountHealth(registry, principal.tenantId);
     return c.json({ accounts });
   });
 
