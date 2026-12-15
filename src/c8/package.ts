@@ -31,7 +31,15 @@ function check(ctx:RedesExecutionContext){
  if(!ctx.idempotencyKey.trim())throw Error("REDES_CONTEXT_REQUIRED");
 }
 const healthOutput={type:"array",maxItems:1000,items:{type:"object",additionalProperties:false,required:["accountBindingId","brandRef","provider","remoteAccountId","state","revision","lastVerifiedAt"],properties:{accountBindingId:ref,brandRef:ref,provider:ref,remoteAccountId:{type:"string"},state:{enum:["connected","degraded","revoked"]},revision:{type:"integer",minimum:1},lastVerifiedAt:{type:"string",format:"date-time"}}}};
-const preparationOutput={type:"object",required:["schemaVersion","tenantId","companyRevision","contentRef","accountBindingId","status","published","manifestId"],properties:{schemaVersion:{const:1},tenantId:ref,companyRevision:ref,contentRef:ref,accountBindingId:ref,status:{const:"PREPARED"},published:{const:false},manifestId:{type:"string",pattern:"^[a-f0-9]{64}$"}}};
+const hashSchema={type:"string",pattern:"^[a-f0-9]{64}$"};
+const positiveInt={type:"integer",minimum:1};
+const obj=(properties:Record<string,unknown>)=>({type:"object",additionalProperties:false,required:Object.keys(properties),properties});
+const preparationOutput=obj({
+ schemaVersion:{const:1},tenantId:ref,companyRevision:ref,contentRef:ref,brandRef:ref,accountBindingId:ref,accountRevision:positiveInt,provider:ref,
+ payload:obj({text:{type:"string",maxLength:20000},locale:{enum:["es","en","fr"]},channel:ref,visibility:{enum:["public","unlisted","private"]},assetRefs:{type:"array",maxItems:20,items:ref},altText:{type:["string","null"],maxLength:2000},disclosures:{type:"array",maxItems:20,items:{type:"string",maxLength:200}}}),
+ assets:{type:"array",maxItems:20,items:obj({assetRef:ref,digest:hashSchema,mime:{type:"string"},byteSize:positiveInt,width:positiveInt,height:positiveInt})},
+ slot:obj({at:{type:"string",format:"date-time"},territory:{type:"string",pattern:"^[A-Z]{2}$"}}),approvalId:ref,payloadHash:hashSchema,rightsHash:hashSchema,policyHash:hashSchema,slotHash:hashSchema,revocationVersion:{type:"integer",minimum:0},status:{const:"PREPARED"},published:{const:false},manifestId:hashSchema
+});
 /** Host ports must enforce current membership, resource ACL, approved content and
  * authoritative revisions; no default ports, no provider or persistence. */
 export function createRedesC8Package(ports:RedesPackagePorts){
