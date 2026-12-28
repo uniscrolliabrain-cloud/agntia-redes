@@ -51,11 +51,20 @@ export function preparePublication(registry:AccountRegistry, trustedTenantId:str
  if(new Set(s.assets.map(a=>a.assetRef)).size!==s.assets.length) throw Error("PREPARE_ASSETS");
  if(policy.requireAltText && p.assetRefs.length && !p.altText?.trim()) throw Error("PREPARE_ALT_TEXT");
  const now=new Date(s.evaluatedAt), scheduled=new Date(s.slot.at);
+ if(!Number.isFinite(now.getTime())||!Number.isFinite(scheduled.getTime())) throw Error("PREPARE_TIME_INVALID");
  if(scheduled.getTime()<now.getTime()) throw Error("PREPARE_SLOT_PAST");
+ // A human approval must represent an actual signing event, not a future
+ // signature or a repeated reference. The host still verifies provenance.
+ const issued=Date.parse(s.approval.issuedAt),expires=Date.parse(s.approval.expiresAt);
+ if(!Number.isFinite(issued)||!Number.isFinite(expires)||issued>now.getTime()||expires<=issued) throw Error("PREPARE_APPROVAL_TIME");
+ const signers=s.approval.signerRefs;
+ if(new Set(signers.map(x=>x.actorId)).size!==signers.length||signers.some(x=>!Number.isFinite(Date.parse(x.signedAt))||Date.parse(x.signedAt)>now.getTime()||Date.parse(x.signedAt)>Date.parse(s.approval.issuedAt))) throw Error("PREPARE_SIGNER_INVALID");
  const ordered=p.assetRefs.map(ref=>{
   const a=s.assets.find(x=>x.assetRef===ref);
   if(!a || a.tenantId!==trustedTenantId || a.rights.tenantId!==trustedTenantId || a.rights.assetRef!==ref) throw Error("PREPARE_ASSET_SCOPE");
   if(!policy.allowedMime.includes(a.mime)||a.byteSize>policy.maxBytesPerAsset||a.width>policy.maxWidth||a.height>policy.maxHeight) throw Error("PREPARE_MEDIA_LIMIT");
+  const from=Date.parse(a.rights.validFrom),until=a.rights.validUntil===null?null:Date.parse(a.rights.validUntil);
+  if(!Number.isFinite(from)||(until!==null&&(!Number.isFinite(until)||until<=from))) throw Error("PREPARE_RIGHTS_TIME");
   const rights=evaluateRights({rights:a.rights,now:scheduled,territory:s.slot.territory,paidPromotion:true,hasMusic:a.hasMusic,depictsPerson:a.depictsPerson,isDerivative:a.isDerivative});
   if(!rights.allowed) throw Error("PREPARE_RIGHTS:"+rights.reasons.join(","));
   if(policy.requireSyntheticDisclosure && a.rights.syntheticMedia && !p.disclosures.includes("synthetic-media")) throw Error("PREPARE_DISCLOSURE");

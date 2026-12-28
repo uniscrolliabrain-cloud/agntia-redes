@@ -1,7 +1,7 @@
 name: AG9 child verification
 on:
   push:
-    branches: [campaign/install-ag9-redes, campaign/dogfooding-01/ag09]
+    branches: [campaign/install-ag9-redes, campaign/dogfooding-01/ag09, campaign/dogfooding-02/ag09]
   workflow_dispatch:
 permissions:
   contents: read
